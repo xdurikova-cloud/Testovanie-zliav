@@ -1,0 +1,57 @@
+javascript:(function() {
+    let sel = window.getSelection().toString().trim();
+    if (!sel) {
+        alert("⚠️ Najprv označ myšou pôvodnú cenu, zľavu v % a novú cenu!");
+        return;
+    }
+
+    let pMatch = sel.match(/[-–]?\s*(\d+(?:[.,]\d+)?)\s*%/);
+    let cleanText = sel.replace(/[-–]?\s*\d+(?:[.,]\d+)?\s*%/g, ' ');
+
+    let rawNums = cleanText.match(/\d+(?:[\s\u00A0]\d{3})*(?:[.,]\d+)?/g);
+    if (!rawNums || rawNums.length < 2) {
+        alert("❌ Nepodarilo sa nájsť aspoň dve ceny v označenom texte:\n\"" + sel + "\"");
+        return;
+    }
+
+    let prices = rawNums
+        .map(n => parseFloat(n.replace(/[\s\u00A0]/g, '').replace(',', '.')))
+        .filter(n => !isNaN(n) && n > 0);
+
+    if (prices.length < 2) {
+        alert("❌ Nedostatok platných čísel pre výpočet.");
+        return;
+    }
+
+    let origPrice = Math.max(...prices);
+    let discPrice = Math.min(...prices);
+    let realDiscPct = ((origPrice - discPrice) / origPrice) * 100;
+    let realSaved = origPrice - discPrice;
+
+    let msg = "📊 VÝSLEDOK KONTROLY ZĽAVY\n====================================\n";
+    msg += "Označený text: \"" + sel.replace(/\n+/g, ' ') + "\"\n\n";
+    msg += "💰 Pôvodná cena: " + origPrice.toFixed(2) + "\n";
+    msg += "🏷️ Zľavnená cena: " + discPrice.toFixed(2) + "\n";
+    msg += "💵 Ušetrené: " + realSaved.toFixed(2) + "\n";
+    msg += "📉 Skutočná zľava: " + realDiscPct.toFixed(2) + " %\n";
+
+    if (pMatch) {
+        let statedPct = parseFloat(pMatch[1].replace(',', '.'));
+        let expectedPrice = origPrice * (1 - statedPct / 100);
+        let diffPct = Math.abs(realDiscPct - statedPct);
+        let diffPrice = Math.abs(discPrice - expectedPrice);
+
+        msg += "\n📢 E-shop uvádza zľavu: " + statedPct + " %\n";
+        msg += "🧮 Očakávaná cena po zľave: " + expectedPrice.toFixed(2) + "\n------------------------------------\n";
+
+        if (diffPct <= 1.0 || diffPrice <= 0.05) {
+            msg += "✅ V PORIADKU: Zľava sedí (odchýlka v rámci zaokrúhľovania).";
+        } else {
+            msg += "🚨 POZOR, CHYBA / ZAVÁDZANIE!\nRozdiel v zľave: " + diffPct.toFixed(2) + " %\nRozdiel v cene: " + diffPrice.toFixed(2);
+        }
+    } else {
+        msg += "\nℹ️ Percento zľavy nebolo v texte nájdené.\nVypočítaná zľava je " + realDiscPct.toFixed(2) + " %.";
+    }
+
+    alert(msg);
+})();
